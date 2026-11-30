@@ -32,6 +32,8 @@ export const projectsApi = {
     api.put<ApiResponse<Project>>(`/projects/${id}`, data),
   delete: (id: string) => api.delete<ApiResponse>(`/projects/${id}`),
   duplicate: (id: string) => api.post<ApiResponse<Project>>(`/projects/${id}/duplicate`),
+  publish: (id: string, html: string, slug?: string) =>
+    api.post<ApiResponse<{ liveUrl: string; slug: string; publishedAt: string }>>(`/projects/${id}/publish`, { html, slug }),
 };
 
 // Assets

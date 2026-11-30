@@ -107,6 +107,13 @@ export interface ElementStyles {
   rotateZ?: string;
   translateZ?: string;
   transformStyle?: string;
+
+  // Animation & Scroll Effects (Feature 3)
+  animationType?: 'none' | 'fadeIn' | 'slideUp' | 'slideDown' | 'zoomIn' | 'bounce' | 'float3d';
+  animationDuration?: string;
+  animationDelay?: string;
+  animationIteration?: 'once' | 'infinite';
+  hoverEffect?: 'none' | 'lift' | 'scale' | 'glow' | 'tilt3d';
 }
 
 // ─── Base Element ─────────────────────────────────────────────────────────────
@@ -323,6 +330,10 @@ export interface Project {
   };
   theme: ThemeConfig;
   userId: string;
+  isPublished?: boolean;
+  publishedHtml?: string;
+  publishedAt?: string;
+  publishedSlug?: string;
   createdAt: string;
   updatedAt: string;
   version: number;

@@ -259,3 +259,73 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
+
+/* ─── WebCraft Element Animations & Scroll Effects (Feature 3) ─── */
+@keyframes wc-fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wc-slideUp {
+  from { opacity: 0; transform: translateY(32px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes wc-slideDown {
+  from { opacity: 0; transform: translateY(-32px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes wc-zoomIn {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wc-bounce {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-18px); }
+  60% { transform: translateY(-8px); }
+}
+
+@keyframes wc-float3d {
+  0%, 100% { transform: translateY(0px) rotateX(0deg); }
+  50% { transform: translateY(-12px) rotateX(5deg); }
+}
+
+.wc-anim-fadeIn    { animation: wc-fadeIn var(--wc-duration, 0.7s) var(--wc-delay, 0s) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.wc-anim-slideUp   { animation: wc-slideUp var(--wc-duration, 0.7s) var(--wc-delay, 0s) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.wc-anim-slideDown { animation: wc-slideDown var(--wc-duration, 0.7s) var(--wc-delay, 0s) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.wc-anim-zoomIn    { animation: wc-zoomIn var(--wc-duration, 0.7s) var(--wc-delay, 0s) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.wc-anim-bounce    { animation: wc-bounce var(--wc-duration, 1s) var(--wc-delay, 0s) ease both; }
+.wc-anim-float3d   { animation: wc-float3d var(--wc-duration, 3.5s) var(--wc-delay, 0s) ease-in-out infinite; }
+
+/* ─── Element Hover Effects ─── */
+.wc-hover-lift {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease !important;
+}
+.wc-hover-lift:hover {
+  transform: translateY(-6px) !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.3) !important;
+}
+
+.wc-hover-scale {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+.wc-hover-scale:hover {
+  transform: scale(1.05) !important;
+}
+
+.wc-hover-glow {
+  transition: box-shadow 0.3s ease, transform 0.2s ease !important;
+}
+.wc-hover-glow:hover {
+  box-shadow: 0 0 25px var(--primary-color, rgba(99,112,241,0.65)) !important;
+}
+
+.wc-hover-tilt3d {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  transform-style: preserve-3d;
+}
+.wc-hover-tilt3d:hover {
+  transform: perspective(1000px) rotateX(6deg) rotateY(-8deg) scale3d(1.03, 1.03, 1.03) !important;
+}

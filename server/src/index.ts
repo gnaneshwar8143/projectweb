@@ -10,6 +10,7 @@ import authRoutes from './routes/auth';
 import projectRoutes from './routes/projects';
 import assetRoutes from './routes/assets';
 import aiRoutes from './routes/ai';
+import liveRoutes from './routes/live';
 
 dotenv.config();
 
@@ -44,6 +45,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
 app.use('/api/assets', assetRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/live', liveRoutes);
 
 // Health check
 app.get('/api/health', (_req, res) => {

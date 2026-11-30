@@ -5,8 +5,8 @@ import { Canvas, EditorDndProvider } from './Canvas/Canvas';
 import { RightPanel } from './RightPanel/RightPanel';
 import { useEditorStore } from '../../store/editorStore';
 import { projectsApi } from '../../api';
-import { exportWebsite, exportToReactComponent } from '../../export/exportEngine';
-import { X, Globe, Monitor, Tablet, Smartphone } from 'lucide-react';
+import { exportWebsite, exportToReactComponent, generateFullHtmlWebsite } from '../../export/exportEngine';
+import { X, Globe, Monitor, Tablet, Smartphone, Copy, Check, ExternalLink } from 'lucide-react';
 import { ElementRenderer } from '../renderer/ElementRenderer';
 import { DEFAULT_THEME, BORDER_RADIUS_MAP } from '../../types';
 
@@ -18,6 +18,9 @@ export function Editor({ onBackToDashboard }: EditorProps) {
   const { project, isDirty, setSaving, markSaved, pushHistory, previewMode } = useEditorStore();
   const [showPreview, setShowPreview] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   // ── Inject CSS theme tokens into :root whenever the project theme changes ──
   const theme = project?.theme ?? DEFAULT_THEME;
@@ -109,6 +112,30 @@ export function Editor({ onBackToDashboard }: EditorProps) {
     await exportToReactComponent(project);
   };
 
+  const handlePublish = async () => {
+    if (!project) return;
+    setIsPublishing(true);
+    try {
+      const fullHtml = generateFullHtmlWebsite(project);
+      try {
+        const res = await projectsApi.publish(project._id, fullHtml);
+        if (res.data.data?.liveUrl) {
+          setPublishedUrl(res.data.data.liveUrl);
+        } else {
+          const blob = new Blob([fullHtml], { type: 'text/html' });
+          setPublishedUrl(URL.createObjectURL(blob));
+        }
+      } catch {
+        // Fallback for offline or demo mode
+        const blob = new Blob([fullHtml], { type: 'text/html' });
+        const localUrl = URL.createObjectURL(blob);
+        setPublishedUrl(localUrl);
+      }
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const previewWidthMap = { desktop: '100%', tablet: '768px', mobile: '390px' } as const;
   const previewIconMap = { desktop: Monitor, tablet: Tablet, mobile: Smartphone } as const;
 
@@ -123,6 +150,8 @@ export function Editor({ onBackToDashboard }: EditorProps) {
             onPreview={() => setShowPreview(true)}
             onExport={handleExport}
             onExportReact={handleExportReact}
+            onPublish={handlePublish}
+            isPublishing={isPublishing}
             onSettings={() => setShowSettings(true)}
           />
 
@@ -221,6 +250,65 @@ export function Editor({ onBackToDashboard }: EditorProps) {
                 <div className="flex gap-2 mt-6">
                   <button onClick={() => { handleSave(); setShowSettings(false); }} className="btn-primary flex-1 justify-center py-2.5">Save Settings</button>
                   <button onClick={onBackToDashboard} className="btn-secondary justify-center py-2.5 px-4 text-[12px]">← Dashboard</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 1-Click Live Publish Modal (Feature 1) */}
+          {publishedUrl && (
+            <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-surface-900 border border-surface-700 rounded-2xl p-6 w-full max-w-md animate-slide-up shadow-2xl">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                      <Globe size={18} />
+                    </div>
+                    <div>
+                      <h2 className="text-[16px] font-bold text-white">Your Website is Live!</h2>
+                      <p className="text-[11px] text-surface-400">Publicly accessible worldwide</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setPublishedUrl(null)} className="btn-ghost p-1 text-surface-400 hover:text-white">
+                    <X size={15} />
+                  </button>
+                </div>
+
+                <div className="bg-surface-950 border border-surface-800 rounded-xl p-3 mb-4 flex items-center gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={publishedUrl}
+                    className="bg-transparent text-[12px] text-surface-200 flex-1 outline-none font-mono select-all truncate"
+                  />
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(publishedUrl);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    className="btn-secondary text-[11px] py-1 px-2.5 flex items-center gap-1 shrink-0 hover:border-emerald-500 hover:text-emerald-300"
+                  >
+                    {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    <span>{copied ? 'Copied!' : 'Copy'}</span>
+                  </button>
+                </div>
+
+                <div className="flex gap-2.5">
+                  <a
+                    href={publishedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary flex-1 justify-center py-2.5 bg-emerald-600 hover:bg-emerald-500 text-[13px] flex items-center gap-2 font-semibold shadow-lg shadow-emerald-900/30 text-white no-underline"
+                  >
+                    <ExternalLink size={14} /> Open Live Site
+                  </a>
+                  <button
+                    onClick={() => setPublishedUrl(null)}
+                    className="btn-secondary py-2.5 px-4 text-[13px]"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
             </div>

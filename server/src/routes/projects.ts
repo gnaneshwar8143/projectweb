@@ -29,7 +29,13 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
     const project = await Project.create({
       name: name.trim(),
       userId: req.user!._id,
-      pages: pages ?? [],
+      pages: (pages && pages.length > 0) ? pages : [{
+        id: new mongoose.Types.ObjectId().toString(),
+        name: 'Home',
+        slug: 'home',
+        sections: [],
+        meta: { title: name.trim(), description: '', keywords: '' },
+      }],
       settings: settings ?? { fonts: ['Inter'], globalStyles: '', primaryColor: '#6370f1' },
       version: 1,
     });
@@ -101,6 +107,61 @@ router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => 
     res.json({ success: true, message: 'Project deleted' });
   } catch {
     res.status(500).json({ success: false, error: 'Failed to delete project' });
+  }
+});
+
+// POST /api/projects/:id/publish — publish website live
+router.post('/:id/publish', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      res.status(400).json({ success: false, error: 'Invalid project ID' });
+      return;
+    }
+    const { html, slug } = req.body;
+    if (!html || typeof html !== 'string') {
+      res.status(400).json({ success: false, error: 'Compiled HTML content is required to publish' });
+      return;
+    }
+
+    const cleanSlug = (slug || req.params.id)
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, '-')
+      .replace(/--+/g, '-');
+
+    const project = await Project.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user!._id },
+      {
+        $set: {
+          isPublished: true,
+          publishedHtml: html,
+          publishedAt: new Date(),
+          publishedSlug: cleanSlug,
+          updatedAt: new Date(),
+        },
+      },
+      { new: true }
+    );
+
+    if (!project) {
+      res.status(404).json({ success: false, error: 'Project not found' });
+      return;
+    }
+
+    const host = req.get('host') || 'localhost:5000';
+    const protocol = req.protocol || 'http';
+    const liveUrl = `${protocol}://${host}/live/${cleanSlug}`;
+
+    res.json({
+      success: true,
+      data: {
+        liveUrl,
+        slug: cleanSlug,
+        publishedAt: project.publishedAt,
+      },
+    });
+  } catch (err: any) {
+    console.error('Publish error:', err);
+    res.status(500).json({ success: false, error: 'Failed to publish project' });
   }
 });
 

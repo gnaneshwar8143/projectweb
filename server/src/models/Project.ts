@@ -10,6 +10,10 @@ export interface IProject extends Document {
     globalStyles: string;
     primaryColor: string;
   };
+  isPublished?: boolean;
+  publishedHtml?: string;
+  publishedAt?: Date;
+  publishedSlug?: string;
   version: number;
   createdAt: Date;
   updatedAt: Date;
@@ -25,6 +29,10 @@ const ProjectSchema = new Schema<IProject>({
     globalStyles: { type: String, default: '' },
     primaryColor: { type: String, default: '#6370f1' },
   },
+  isPublished:   { type: Boolean, default: false },
+  publishedHtml: { type: String, default: '' },
+  publishedAt:   { type: Date, default: null },
+  publishedSlug: { type: String, default: null, index: true },
   version: { type: Number, default: 1 },
 }, { timestamps: true });
 

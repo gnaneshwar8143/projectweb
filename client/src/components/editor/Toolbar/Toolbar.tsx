@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import {
   Monitor, Tablet, Smartphone, Undo2, Redo2, Save, Eye,
   Download, Settings, Zap, Circle, CheckCircle2,
-  Code2, FileDown, ChevronDown,
+  Code2, FileDown, ChevronDown, Globe,
 } from 'lucide-react';
 import { useEditorStore } from '../../../store/editorStore';
 import type { Breakpoint } from '../../../types';
@@ -12,6 +12,8 @@ interface ToolbarProps {
   onPreview: () => void;
   onExport: () => void;
   onExportReact: () => void;
+  onPublish: () => void;
+  isPublishing?: boolean;
   onSettings: () => void;
 }
 
@@ -21,7 +23,7 @@ const BREAKPOINTS: { key: Breakpoint; icon: React.ReactNode; label: string; widt
   { key: 'mobile',  icon: <Smartphone size={15} />, label: 'Mobile', width: '390px' },
 ];
 
-export function Toolbar({ onSave, onPreview, onExport, onExportReact, onSettings }: ToolbarProps) {
+export function Toolbar({ onSave, onPreview, onExport, onExportReact, onPublish, isPublishing, onSettings }: ToolbarProps) {
   const { project, isDirty, isSaving, previewMode, canUndo, canRedo, undo, redo, setPreviewMode, updateProjectName } = useEditorStore();
   const [editingName, setEditingName] = useState(false);
   const [nameVal, setNameVal] = useState('');
@@ -147,6 +149,21 @@ export function Toolbar({ onSave, onPreview, onExport, onExportReact, onSettings
 
         <button onClick={onPreview} className="btn-secondary text-[12px] py-1.5 px-3">
           <Eye size={14} /> Preview
+        </button>
+
+        {/* 1-Click Live Publish (Feature 1) */}
+        <button
+          onClick={onPublish}
+          disabled={isPublishing}
+          className="btn-primary text-[12px] py-1.5 px-3 bg-emerald-600 hover:bg-emerald-500 border-none shadow-sm flex items-center gap-1.5"
+          title="Publish live to the web"
+        >
+          {isPublishing ? (
+            <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <Globe size={13} />
+          )}
+          <span>{isPublishing ? 'Publishing…' : 'Publish'}</span>
         </button>
 
         {/* Export dropdown */}

@@ -1108,6 +1108,91 @@ function Transforms3DPanel({ styles, onStyle }: { styles: ElementStyles; onStyle
   );
 }
 
+function AnimationsPanel({ styles, onStyle }: { styles: ElementStyles; onStyle: (k: keyof ElementStyles, v: string) => void }) {
+  const duration = parseFloat(styles.animationDuration ?? '0.7') || 0.7;
+  const delay = parseFloat(styles.animationDelay ?? '0') || 0;
+
+  return (
+    <>
+      <Row label="Entrance">
+        <Select
+          value={styles.animationType ?? 'none'}
+          onChange={v => onStyle('animationType', v)}
+          options={[
+            { value: 'none', label: 'None' },
+            { value: 'fadeIn', label: 'Fade In' },
+            { value: 'slideUp', label: 'Slide Up' },
+            { value: 'slideDown', label: 'Slide Down' },
+            { value: 'zoomIn', label: 'Zoom In' },
+            { value: 'bounce', label: 'Bounce' },
+            { value: 'float3d', label: '3D Floating Hover' },
+          ]}
+        />
+      </Row>
+
+      {styles.animationType && styles.animationType !== 'none' && (
+        <>
+          <Row label="Duration">
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={0.2}
+                max={3}
+                step={0.1}
+                value={duration}
+                onChange={e => onStyle('animationDuration', `${e.target.value}s`)}
+                className="flex-1 accent-brand-500"
+              />
+              <span className="text-[11px] text-surface-400 w-10 text-right">{duration}s</span>
+            </div>
+          </Row>
+
+          <Row label="Delay">
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={0}
+                max={2}
+                step={0.1}
+                value={delay}
+                onChange={e => onStyle('animationDelay', `${e.target.value}s`)}
+                className="flex-1 accent-brand-500"
+              />
+              <span className="text-[11px] text-surface-400 w-10 text-right">{delay}s</span>
+            </div>
+          </Row>
+
+          <div className="flex items-center justify-between py-1 mb-2">
+            <span className="text-[11px] text-surface-400">Infinite Repeat</span>
+            <input
+              type="checkbox"
+              checked={styles.animationIteration === 'infinite'}
+              onChange={e => onStyle('animationIteration', e.target.checked ? 'infinite' : 'once')}
+              className="accent-brand-500 rounded"
+            />
+          </div>
+        </>
+      )}
+
+      <div className="pt-2 border-t border-surface-800/60 mt-1">
+        <Row label="Hover Effect">
+          <Select
+            value={styles.hoverEffect ?? 'none'}
+            onChange={v => onStyle('hoverEffect', v)}
+            options={[
+              { value: 'none', label: 'None' },
+              { value: 'lift', label: 'Lift Up (-6px)' },
+              { value: 'scale', label: 'Scale Up (1.05x)' },
+              { value: 'glow', label: 'Neon Glow' },
+              { value: 'tilt3d', label: '3D Spatial Tilt' },
+            ]}
+          />
+        </Row>
+      </div>
+    </>
+  );
+}
+
 function findElementInTree(elements: WebElement[], id: string): WebElement | null {
   for (const el of elements) {
     if (el.id === id) return el;
@@ -1133,17 +1218,40 @@ function NoSelection() {
 
 // ─── Main Right Panel ─────────────────────────────────────────────────────────
 export function RightPanel() {
-  const { project, activePageId, selectedSectionId, selectedElementId, updateElement, updateSection, pushHistory } = useEditorStore();
+  const { project, activePageId, selectedSectionId, selectedElementId, updateElement, updateSection, pushHistory, previewMode } = useEditorStore();
 
   const page = project?.pages.find(p => p.id === activePageId);
   const section = page?.sections.find(s => s.id === selectedSectionId);
   const element = section ? findElementInTree(section.elements, selectedElementId ?? '') : null;
 
+  // Active styles merged with current breakpoint overrides (Feature 2)
+  const activeStyles: ElementStyles = element ? {
+    ...element.styles,
+    ...(previewMode !== 'desktop' && element.responsiveStyles?.[previewMode] ? element.responsiveStyles[previewMode] : {}),
+  } : {};
+
   const handleStyleChange = (key: keyof ElementStyles, value: string) => {
     if (!section || !element) return;
-    updateElement(section.id, element.id, {
-      styles: { ...element.styles, [key]: value },
-    });
+    if (previewMode === 'desktop') {
+      updateElement(section.id, element.id, {
+        styles: { ...element.styles, [key]: value },
+      });
+    } else {
+      const currentOverrides = element.responsiveStyles?.[previewMode] ?? {};
+      updateElement(section.id, element.id, {
+        responsiveStyles: {
+          ...element.responsiveStyles,
+          [previewMode]: { ...currentOverrides, [key]: value },
+        },
+      });
+    }
+  };
+
+  const handleClearBreakpointOverrides = () => {
+    if (!section || !element || previewMode === 'desktop') return;
+    const nextResponsive = { ...element.responsiveStyles };
+    delete nextResponsive[previewMode];
+    updateElement(section.id, element.id, { responsiveStyles: nextResponsive });
   };
 
   const handleUpdate = (updates: Partial<WebElement>) => {
@@ -1176,6 +1284,28 @@ export function RightPanel() {
             </button>
           </div>
 
+          {/* Breakpoint Overrides Indicator Banner (Feature 2) */}
+          <div className={`px-4 py-1.5 flex items-center justify-between text-[11px] border-b ${
+            previewMode === 'desktop'
+              ? 'bg-surface-900/40 border-surface-800 text-surface-400'
+              : 'bg-brand-950/70 border-brand-800/60 text-brand-300'
+          }`}>
+            <span className="flex items-center gap-1.5 font-medium">
+              <span className={`w-1.5 h-1.5 rounded-full ${previewMode === 'desktop' ? 'bg-surface-500' : 'bg-brand-400 animate-pulse'}`} />
+              {previewMode === 'desktop' ? 'Desktop (Base Styles)' : `Editing ${previewMode.toUpperCase()} (Overrides)`}
+            </span>
+            {previewMode !== 'desktop' && element.responsiveStyles?.[previewMode] && (
+              <button
+                type="button"
+                onClick={handleClearBreakpointOverrides}
+                className="text-[10px] text-amber-400 hover:text-amber-300 underline"
+                title="Revert to Desktop base styles"
+              >
+                Clear Overrides
+              </button>
+            )}
+          </div>
+
           {/* Panels */}
           <div className="flex-1 overflow-y-auto scrollbar-thin">
             {/* Element-specific content panels */}
@@ -1194,28 +1324,31 @@ export function RightPanel() {
             {element.type === 'html'        && <HtmlPanel element={element} onUpdate={handleUpdate} />}
             {element.type === 'model3d'     && <Model3DPanel element={element} onUpdate={handleUpdate} />}
 
-            {/* Style panels — always shown */}
+            {/* Style panels — dynamic responsive tokens */}
             <Collapsible title="Typography">
-              <TypographyPanel styles={element.styles} onStyle={handleStyleChange} />
+              <TypographyPanel styles={activeStyles} onStyle={handleStyleChange} />
             </Collapsible>
             <Collapsible title="3D Transforms & Tilt" defaultOpen={false}>
-              <Transforms3DPanel styles={element.styles} onStyle={handleStyleChange} />
+              <Transforms3DPanel styles={activeStyles} onStyle={handleStyleChange} />
+            </Collapsible>
+            <Collapsible title="Animations & Effects" defaultOpen={false}>
+              <AnimationsPanel styles={activeStyles} onStyle={handleStyleChange} />
             </Collapsible>
             <Collapsible title="Size" defaultOpen={false}>
-              <SizePanel styles={element.styles} onStyle={handleStyleChange} />
+              <SizePanel styles={activeStyles} onStyle={handleStyleChange} />
             </Collapsible>
             <Collapsible title="Spacing" defaultOpen={false}>
-              <SpacingPanel styles={element.styles} onStyle={handleStyleChange} />
+              <SpacingPanel styles={activeStyles} onStyle={handleStyleChange} />
             </Collapsible>
             <Collapsible title="Background" defaultOpen={false}>
-              <BackgroundPanel styles={element.styles} onStyle={handleStyleChange} />
+              <BackgroundPanel styles={activeStyles} onStyle={handleStyleChange} />
             </Collapsible>
             <Collapsible title="Border & Shadow" defaultOpen={false}>
-              <BorderPanel styles={element.styles} onStyle={handleStyleChange} />
+              <BorderPanel styles={activeStyles} onStyle={handleStyleChange} />
             </Collapsible>
             {(element.type === 'container' || element.type === 'navbar') && (
               <Collapsible title="Layout" defaultOpen={false}>
-                <LayoutPanel styles={element.styles} onStyle={handleStyleChange} />
+                <LayoutPanel styles={activeStyles} onStyle={handleStyleChange} />
               </Collapsible>
             )}
           </div>

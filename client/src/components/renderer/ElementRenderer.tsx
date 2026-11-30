@@ -200,13 +200,30 @@ export function ElementRenderer({
     Object.assign(styles, element.responsiveStyles.mobile);
   }
 
+  // Animation & Hover classes (Feature 3)
+  const animClass = styles.animationType && styles.animationType !== 'none'
+    ? `wc-anim-${styles.animationType}`
+    : '';
+  const hoverClass = styles.hoverEffect && styles.hoverEffect !== 'none'
+    ? `wc-hover-${styles.hoverEffect}`
+    : '';
+
+  const elementStyle: React.CSSProperties = {
+    ...stylesToCSS(styles),
+    ...(styles.animationDuration ? { ['--wc-duration' as any]: styles.animationDuration } : {}),
+    ...(styles.animationDelay ? { ['--wc-delay' as any]: styles.animationDelay } : {}),
+    ...(styles.animationIteration === 'infinite' ? { animationIterationCount: 'infinite' } : {}),
+  };
+
   const baseProps = {
     onClick,
     onMouseEnter,
     onMouseLeave,
-    style: stylesToCSS(styles),
+    style: elementStyle,
     className: [
       'web-element',
+      animClass,
+      hoverClass,
       isSelected ? 'element-selected outline-none' : '',
       isHovered && !isSelected ? 'element-hovered' : '',
       element.locked ? 'pointer-events-none' : '',
